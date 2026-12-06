@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 from src.ui.navigation import NAVIGATION_PAGES
 from src.ui.pages.dashboard_page import DashboardPage
 from src.ui.pages.disk_analyzer_page import DiskAnalyzerPage
+from src.ui.pages.duplicate_finder_page import DuplicateFinderPage
 from src.ui.pages.placeholder_page import PlaceholderPage
 from src.ui.pages.system_junk_page import SystemJunkPage
 from src.ui.styles import THEMES
@@ -96,6 +97,9 @@ class MainWindow(QMainWindow):
 
     def _create_page(self, page_name: str) -> QWidget:
         """Створює відповідну сторінку за назвою."""
+
+        if page_name == "Duplicates":
+            return DuplicateFinderPage()
 
         if page_name == "System Junk":
             return SystemJunkPage()
