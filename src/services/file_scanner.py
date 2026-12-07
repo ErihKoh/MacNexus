@@ -1,3 +1,4 @@
+
 """Сервіс сканування файлової системи."""
 
 from collections.abc import Callable
@@ -34,6 +35,7 @@ class FileScanner:
         should_cancel: Callable[[], bool] | None = None,
         on_file: Callable[[FileEntry], None] | None = None,
         on_directory: Callable[[DirectoryEntry], None] | None = None,
+        should_skip_directory: Callable[[Path], bool] | None = None,
     ) -> tuple[int, int]:
         """Передає файли під час обходу та статистику директорій після нього."""
 
@@ -69,7 +71,13 @@ class FileScanner:
             directory_stats[current_path] = [0, 0]
 
             directories[:] = [
-                name for name in directories if not (current_path / name).is_symlink()
+                name
+                for name in directories
+                if not (current_path / name).is_symlink()
+                and (
+                    should_skip_directory is None
+                    or not should_skip_directory(current_path / name)
+                )
             ]
 
             for directory in directories:

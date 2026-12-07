@@ -119,6 +119,52 @@ class TestFileScanner(unittest.TestCase):
         self.assertEqual(stats[deep_dir].size, 5)
         self.assertEqual(stats[deep_dir].file_count, 1)
 
+    def test_scan_stream_skips_excluded_directories(self) -> None:
+        """Перевіряє пропуск каталогів за заданою умовою."""
+
+        excluded_dir = self.root / ".venv"
+        nested_dir = excluded_dir / "lib"
+        nested_dir.mkdir(parents=True)
+
+        (excluded_dir / "config.txt").write_text("config", encoding="utf-8")
+        (nested_dir / "module.py").write_text("module", encoding="utf-8")
+        (self.root / "document.txt").write_text("document", encoding="utf-8")
+
+        files = []
+        directories = []
+
+        self.scanner.scan_stream(
+            self.root,
+            on_file=files.append,
+            on_directory=directories.append,
+            should_skip_directory=lambda path: path.name == ".venv",
+        )
+
+        self.assertEqual([entry.name for entry in files], ["document.txt"])
+        self.assertEqual(
+            {entry.path for entry in directories},
+            {self.root},
+        )
+
+    def test_scan_stream_does_not_skip_root_directory(self) -> None:
+        """Перевіряє, що правило виключення не застосовується до кореня."""
+
+        (self.root / "document.txt").write_text("document", encoding="utf-8")
+
+        checked_paths = []
+        files = []
+
+        self.scanner.scan_stream(
+            self.root,
+            on_file=files.append,
+            should_skip_directory=lambda path: (
+                    checked_paths.append(path) or True
+            ),
+        )
+
+        self.assertEqual(len(files), 1)
+        self.assertEqual(checked_paths, [])
+
 
 if __name__ == "__main__":
     unittest.main()

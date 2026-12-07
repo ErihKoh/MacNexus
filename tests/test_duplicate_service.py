@@ -336,6 +336,21 @@ class TestDuplicateService(unittest.TestCase):
 
         self.assertEqual(result, hashlib.sha256(content).hexdigest())
 
+    def test_scan_skips_excluded_directories(self) -> None:
+        excluded_dir = self.root / ".venv"
+        excluded_dir.mkdir()
+
+        included_file = self.root / "document.txt"
+        excluded_file = excluded_dir / "document.txt"
+
+        content = b"identical content"
+        included_file.write_bytes(content)
+        excluded_file.write_bytes(content)
+
+        groups = self.service.scan(self.root)
+
+        self.assertEqual(groups, [])
+
 
 if __name__ == "__main__":
     unittest.main()

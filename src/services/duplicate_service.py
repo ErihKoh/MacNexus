@@ -10,6 +10,7 @@ from typing import Protocol
 
 from src.models.duplicate_file_group import DuplicateFileGroup
 from src.models.file_entry import FileEntry
+from src.services.duplicate_exclusion_policy import DuplicateExclusionPolicy
 from src.services.file_scanner import FileScanner
 
 
@@ -34,6 +35,7 @@ class DuplicateService:
 
     def __init__(self) -> None:
         self._scanner = FileScanner()
+        self._exclusion_policy = DuplicateExclusionPolicy()
 
     def _calculate_partial_hash(
         self,
@@ -41,7 +43,6 @@ class DuplicateService:
         should_cancel: Callable[[], bool] | None = None,
     ) -> tuple[str, HashState, int] | None:
         """Обчислює хеш початку файла та зберігає стан SHA-256."""
-
         hasher = hashlib.sha256()
 
         try:
@@ -80,7 +81,6 @@ class DuplicateService:
         should_cancel: Callable[[], bool] | None = None,
     ) -> list[DuplicateFileGroup]:
         """Сканує каталог і повертає групи однакових файлів."""
-
         files_by_size: dict[int, list[FileEntry]] = defaultdict(list)
 
         scan_started = perf_counter()
@@ -89,6 +89,7 @@ class DuplicateService:
             path,
             should_cancel=should_cancel,
             on_file=lambda entry: files_by_size[entry.size].append(entry),
+            should_skip_directory=self._exclusion_policy.should_skip,
         )
 
         scan_duration = perf_counter() - scan_started
@@ -205,7 +206,6 @@ class DuplicateService:
         should_cancel: Callable[[], bool] | None = None,
     ) -> str | None:
         """Продовжує SHA-256 файла зі збереженого стану."""
-
         hasher = hash_state.copy()
 
         try:
